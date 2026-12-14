@@ -14,7 +14,20 @@
   }
   main { max-width: 760px; margin: 0 auto; }
   h1 { font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -0.02em; }
-  .tagline { color: #9da7b3; margin: 0.75rem 0 2.5rem; font-size: 1.1rem; }
+  .tagline { color: #9da7b3; margin: 0.75rem 0 1.5rem; font-size: 1.1rem; }
+  .about {
+    background: #161b22; border: 1px solid #30363d; border-radius: 14px;
+    padding: 1.25rem 1.5rem; margin-bottom: 2rem; line-height: 1.6;
+  }
+  .about h2 { font-size: 1.15rem; margin-bottom: .5rem; }
+  .about p { color: #c9d1d9; }
+  .skills { color: #9da7b3; font-size: .92rem; margin-top: .75rem; }
+  .links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+  .links a {
+    color: #e6edf3; text-decoration: none; border: 1px solid #30363d;
+    border-radius: 999px; padding: .4rem .9rem; font-size: .92rem;
+  }
+  .links a:hover { border-color: #f0883e; color: #f0883e; }
   .card {
     display: block; text-decoration: none; color: inherit;
     background: #161b22; border: 1px solid #30363d; border-radius: 14px;
@@ -25,21 +38,28 @@
   .day { color: #f0883e; font-weight: 700; font-size: .8rem; letter-spacing: .12em; }
   .card h2 { margin: .35rem 0; font-size: 1.35rem; }
   .card p { color: #9da7b3; }
-  footer { color: #6e7681; margin-top: 3rem; font-size: .9rem; }
+  .skill { display: inline-block; margin-top: .6rem; color: #58a6ff; font-size: .85rem; font-weight: 600; }
+  footer { color: #6e7681; margin-top: 3rem; font-size: .9rem; line-height: 1.7; }
+  footer a { color: #58a6ff; }
 </style>
 </head>
 <body>
 <main>
   <h1>⚡ Daily Tech Playground</h1>
-  <p class="tagline">One small, fun tech project a day — mini games and tools that explain how computers work.</p>
+  <p class="tagline">One small, fun tech project a day — each one demonstrating a different tech skill.</p>
 
   <a class="card" href="projects/day-001-binary-blitz/">
     <span class="day">DAY 001</span>
     <h2>Binary Blitz</h2>
     <p>Flip the bits to match the target number before the clock runs out. Learn how 8 bits make any number from 0 to 255.</p>
+    <span class="skill">Shows: HTML · web game development</span>
   </a>
 
-  <footer>Built daily by David Oyedeji (Great Davinchi) with Zenitsu.</footer>
+  <footer>
+    Built daily by David Oyedeji (Great Davinchi) with Zenitsu.<br>
+    📧 <a href="mailto:Davidoyedeji2@gmail.com">Davidoyedeji2@gmail.com</a> ·
+    🐦 <a href="https://x.com/vinchixx">@vinchixx</a>
+  </footer>
 </main>
 </body>
 </html>
