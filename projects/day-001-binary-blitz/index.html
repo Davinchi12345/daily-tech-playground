@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binary Blitz — Day 001</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0d1117; color: #e6edf3;
+    min-height: 100vh; display: grid; place-items: center; padding: 1.25rem;
+  }
+  main { width: min(680px, 100%); text-align: center; }
+  h1 { font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -0.02em; }
+  .sub { color: #9da7b3; margin: .5rem 0 1.75rem; }
+  .stats { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1.5rem; font-size: 1.05rem; }
+  .stats b { color: #f0883e; }
+  .target { font-size: 1.2rem; margin-bottom: 1rem; }
+  .target b { font-size: 2.4rem; color: #58a6ff; display: block; }
+  .bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: .5rem; margin-bottom: .75rem; }
+  .bit {
+    aspect-ratio: 1; border-radius: 12px; border: 2px solid #30363d;
+    background: #161b22; color: #6e7681; cursor: pointer;
+    font-size: clamp(1.2rem, 5vw, 2rem); font-weight: 800;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
+    transition: all .12s;
+  }
+  .bit small { font-size: .7rem; font-weight: 600; }
+  .bit.on { background: #f0883e; border-color: #f0883e; color: #0d1117; transform: translateY(-3px); }
+  .current { font-size: 1.15rem; color: #9da7b3; min-height: 1.6em; }
+  .current b { color: #e6edf3; }
+  .msg { min-height: 1.6em; font-weight: 700; margin: .5rem 0 1rem; }
+  .msg.good { color: #3fb950; }
+  button.action {
+    background: #238636; color: #fff; border: 0; border-radius: 10px;
+    padding: .8rem 1.6rem; font-size: 1rem; font-weight: 700; cursor: pointer;
+  }
+  button.action:hover { background: #2ea043; }
+  .how { color: #6e7681; font-size: .92rem; margin-top: 2rem; line-height: 1.55; text-align: left; }
+  a { color: #58a6ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>⚡ Binary Blitz</h1>
+  <p class="sub">Flip the bits to build the target number. Each bit is worth double the one to its right.</p>
+
+  <div class="stats">
+    <span>Score <b id="score">0</b></span>
+    <span>Streak <b id="streak">0</b></span>
+    <span>Time <b id="time">60</b>s</span>
+  </div>
+
+  <p class="target">Make this number:<b id="target">–</b></p>
+
+  <div class="bits" id="bits"></div>
+  <p class="current">Your number: <b id="current">0</b></p>
+  <p class="msg" id="msg">Press start, then click bits to toggle them.</p>
+  <button class="action" id="start">Start game</button>
+
+  <p class="how">
+    <strong>How it works:</strong> computers store numbers in binary — only 0s and 1s.
+    In an 8-bit byte, the positions are worth 128, 64, 32, 16, 8, 4, 2 and 1.
+    Add up the positions that are switched on and you get your number, so 8 bits
+    can make anything from 0 to 255. That is why a byte holds exactly 256 values.
+  </p>
+  <p class="how"><a href="../../">← Back to the playground</a></p>
+</main>
+
+<script>
+  const VALUES = [128, 64, 32, 16, 8, 4, 2, 1];
+  const bitsEl = document.getElementById('bits');
+  const targetEl = document.getElementById('target');
+  const currentEl = document.getElementById('current');
+  const scoreEl = document.getElementById('score');
+  const streakEl = document.getElementById('streak');
+  const timeEl = document.getElementById('time');
+  const msgEl = document.getElementById('msg');
+  const startBtn = document.getElementById('start');
+
+  let bits = Array(8).fill(0);
+  let target = 0, score = 0, streak = 0, timeLeft = 60;
+  let playing = false, timer = null, roundStartedAt = 0;
+
+  VALUES.forEach((value, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'bit';
+    btn.innerHTML = `0<small>${value}</small>`;
+    btn.setAttribute('aria-label', `Toggle bit worth ${value}`);
+    btn.addEventListener('click', () => {
+      if (!playing) return;
+      bits[i] = bits[i] ? 0 : 1;
+      btn.classList.toggle('on', !!bits[i]);
+      btn.firstChild.textContent = bits[i];
+      update();
+    });
+    bitsEl.appendChild(btn);
+  });
+
+  function currentValue() {
+    return bits.reduce((sum, bit, i) => sum + bit * VALUES[i], 0);
+  }
+
+  function newRound() {
+    bits = Array(8).fill(0);
+    document.querySelectorAll('.bit').forEach((btn) => {
+      btn.classList.remove('on');
+      btn.firstChild.textContent = '0';
+    });
+    // Start easy (small numbers), grow the range as the score climbs.
+    const max = Math.min(255, 15 + score * 2);
+    target = 1 + Math.floor(Math.random() * max);
+    targetEl.textContent = target;
+    roundStartedAt = Date.now();
+    update();
+  }
+
+  function update() {
+    const value = currentValue();
+    currentEl.textContent = value;
+    if (playing && value === target) {
+      const seconds = (Date.now() - roundStartedAt) / 1000;
+      const points = Math.max(10, Math.round(100 - seconds * 5)) + streak * 5;
+      score += points;
+      streak += 1;
+      scoreEl.textContent = score;
+      streakEl.textContent = streak;
+      msgEl.textContent = `Correct! +${points} points.`;
+      msgEl.className = 'msg good';
+      newRound();
+    }
+  }
+
+  function endGame() {
+    playing = false;
+    clearInterval(timer);
+    msgEl.textContent = `Time up! Final score: ${score}. Best streak: ${streak}.`;
+    msgEl.className = 'msg';
+    startBtn.textContent = 'Play again';
+    startBtn.disabled = false;
+  }
+
+  startBtn.addEventListener('click', () => {
+    score = 0; streak = 0; timeLeft = 60;
+    scoreEl.textContent = score;
+    streakEl.textContent = streak;
+    timeEl.textContent = timeLeft;
+    msgEl.textContent = 'Go! Flip the bits to match the target.';
+    msgEl.className = 'msg';
+    playing = true;
+    startBtn.disabled = true;
+    newRound();
+    clearInterval(timer);
+    timer = setInterval(() => {
+      timeLeft -= 1;
+      timeEl.textContent = timeLeft;
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  });
+</script>
+</body>
+</html>
