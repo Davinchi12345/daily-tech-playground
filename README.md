@@ -11,12 +11,13 @@ HTML/CSS/JavaScript page, so it runs in any browser with no build step.
 | Day | Project | Skill it demonstrates |
 | --- | --- | --- |
 | 001 | [Binary Blitz](projects/day-001-binary-blitz/) | HTML / web game development — binary place values, how 8 bits make 0–255 |
+| 002 | [Pandas Panic](projects/day-002-pandas-panic/) | Python / pandas — data cleaning & validation: duplicates, missing values, whitespace, casing, types |
 
 ## Live site
 
-Once GitHub Pages is enabled for this repository (Settings → Pages → deploy
-from the `main` branch, root folder), the projects are live at
-<https://davinchi12345.github.io/daily-tech-playground/>.
+The projects are live at
+<https://davinchi12345.github.io/daily-tech-playground/>, deployed
+automatically to GitHub Pages on every push to `main`.
 
 ## Contact
 

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pandas Panic — Day 002 · Daily Tech Playground</title>
+<style>
+  :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--muted:#9da7b3;--accent:#f0883e;--blue:#58a6ff;--green:#3fb950;--red:#f85149}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2.5rem 1.25rem}
+  main{max-width:860px;margin:0 auto}
+  .day{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.12em}
+  h1{font-size:clamp(2rem,6vw,3rem);margin:.3rem 0}
+  .tagline{color:var(--muted);line-height:1.6;margin-bottom:1rem}
+  .skill{display:inline-block;color:var(--blue);font-weight:600;font-size:.9rem;margin-bottom:1.5rem}
+  .hud{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;min-width:110px}
+  .stat b{display:block;font-size:1.4rem}.stat span{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+  .bar{height:10px;background:#21262d;border-radius:999px;overflow:hidden;margin-bottom:1.25rem}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .35s}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:block;overflow-x:auto}
+  th,td{padding:.65rem .8rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.95rem}
+  th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+  td.bad{color:var(--red);font-weight:700}td.fixed{color:var(--green)}
+  .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.75rem;margin:1.25rem 0}
+  button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem;text-align:left;cursor:pointer;font:inherit}
+  button:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+  button:disabled{opacity:.45;cursor:default}
+  button b{display:block;margin-bottom:.25rem}button span{color:var(--muted);font-size:.85rem;line-height:1.4}
+  button code{color:var(--blue);font-size:.82rem}
+  #msg{min-height:1.6em;color:var(--muted);margin:.5rem 0 1rem}
+  pre{background:#010409;border:1px solid var(--line);border-radius:14px;padding:1rem 1.25rem;overflow-x:auto;line-height:1.6;color:#c9d1d9;font-size:.9rem}
+  pre .c{color:#8b949e}
+  .again{background:var(--accent);color:#161b22;font-weight:700;text-align:center;margin-top:1rem}
+  footer{color:#6e7681;margin-top:3rem;font-size:.9rem;line-height:1.7}
+  footer a{color:var(--blue)}
+  a.back{color:var(--blue);text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../">← Daily Tech Playground</a>
+  <p class="day" style="margin-top:1.25rem">DAY 002</p>
+  <h1>🐼 Pandas Panic</h1>
+  <p class="tagline">A messy dataset just landed on your desk. Apply the right cleaning
+  steps — in any order — and watch the table (and the pandas code) fix itself.
+  Each correct fix earns points; a wrong guess costs you. Clean all five issues to win!</p>
+  <span class="skill">Shows: Python · pandas data cleaning &amp; validation</span>
+
+  <div class="hud">
+    <div class="stat"><span>Score</span><b id="score">0</b></div>
+    <div class="stat"><span>Issues fixed</span><b id="fixed">0 / 5</b></div>
+    <div class="stat"><span>Cleanliness</span><b id="clean">0%</b></div>
+  </div>
+  <div class="bar"><i id="barfill"></i></div>
+
+  <table aria-label="Messy dataset">
+    <thead><tr><th>name</th><th>city</th><th>age</th><th>score</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <p id="msg">Pick a cleaning step below. Hint: look for duplicates, blanks, stray spaces, shouty capitals and numbers stored as text.</p>
+
+  <div class="actions" id="actions"></div>
+
+  <h2 style="margin:1.5rem 0 .75rem;font-size:1.1rem">Your pandas pipeline</h2>
+  <pre id="code"><span class="c"># your cleaning steps will appear here…</span></pre>
+
+  <button class="again" id="again" hidden>↻ Play again with a fresh mess</button>
+
+  <footer>
+    Built by David Oyedeji · Day 002 of Daily Tech Playground<br>
+    📧 <a href="mailto:Davidoyedeji2@gmail.com">Davidoyedeji2@gmail.com</a> ·
+    🐦 <a href="https://x.com/vinchixx">@vinchixx</a>
+  </footer>
+</main>
+<script>
+"use strict";
+// Each issue: how it shows in the raw table, and how the fix transforms a row.
+var ISSUES = [
+  { id:"dupes", title:"Drop duplicate rows", code:"df = df.drop_duplicates()",
+    desc:"The same record appears twice." },
+  { id:"missing", title:"Fill missing values", code:'df["age"] = df["age"].fillna(df["age"].median())',
+    desc:"A blank age breaks calculations — fill it with the median." },
+  { id:"trim", title:"Trim stray spaces", code:'df["name"] = df["name"].str.strip()',
+    desc:'"  Ada  " and "Ada" should be the same person.' },
+  { id:"case", title:"Normalise capitalisation", code:'df["city"] = df["city"].str.title()',
+    desc:"LAGOS, lagos and Lagos are one city, not three." },
+  { id:"types", title:"Convert text to numbers", code:'df["score"] = pd.to_numeric(df["score"])',
+    desc:'Scores stored as text ("85") can\'t be averaged.' }
+];
+var DECOYS = [
+  { id:"sort", title:"Sort by name A–Z", code:'df = df.sort_values("name")',
+    desc:"Tidy order, but does it fix dirty data?" },
+  { id:"dropcol", title:"Drop the city column", code:'df = df.drop(columns=["city"])',
+    desc:"Deleting data you still need is not cleaning." }
+];
+var BASE = [
+  { name:"  Ada  ", city:"LAGOS", age:29, score:"85" },
+  { name:"Bola", city:"abuja", age:34, score:"92" },
+  { name:"Bola", city:"abuja", age:34, score:"92" },
+  { name:"Chidi", city:"Kano", age:null, score:"78" },
+  { name:"Dara", city:"lagos", age:41, score:"88" }
+];
+var done, score, pipeline;
+
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+
+function currentRows(){
+  var rows = BASE.map(function(r){ return {name:r.name, city:r.city, age:r.age, score:r.score}; });
+  if(done.dupes) rows = rows.filter(function(r,i){ return i!==2; });
+  if(done.missing) rows.forEach(function(r){ if(r.age===null) r.age = 34; }); // median age once duplicates are dropped
+  if(done.trim) rows.forEach(function(r){ r.name = r.name.trim(); });
+  if(done.case) rows.forEach(function(r){ r.city = r.city.charAt(0).toUpperCase()+r.city.slice(1).toLowerCase(); });
+  if(done.types) rows.forEach(function(r){ r.score = Number(r.score); });
+  return rows;
+}
+
+function cell(value, isBad, wasFixed){
+  var cls = isBad ? "bad" : (wasFixed ? "fixed" : "");
+  var text = value===null ? "(missing)" : String(value);
+  return '<td class="'+cls+'">'+text.replace(/ /g,"&nbsp;")+"</td>";
+}
+
+function render(){
+  var rows = currentRows();
+  document.getElementById("rows").innerHTML = rows.map(function(r,i){
+    var dupe = !done.dupes && i===2;
+    return "<tr>"
+      + cell(r.name, !done.trim && r.name!==r.name.trim(), done.trim)
+      + cell(r.city, !done.case && r.city!=="Lagos" && r.city!=="Kano" && r.city!=="Abuja", done.case)
+      + cell(r.age, r.age===null, done.missing && r.age===34)
+      + cell(r.score, typeof r.score==="string", done.types)
+      + (dupe ? '<td class="bad">← duplicate!</td>' : "<td></td>")
+      + "</tr>";
+  }).join("");
+  var n = ISSUES.filter(function(x){ return done[x.id]; }).length;
+  document.getElementById("score").textContent = score;
+  document.getElementById("fixed").textContent = n+" / 5";
+  document.getElementById("clean").textContent = (n*20)+"%";
+  document.getElementById("barfill").style.width = (n*20)+"%";
+  document.getElementById("code").textContent = pipeline.length
+    ? "import pandas as pd\n\ndf = pd.read_csv(\"messy.csv\")\n" + pipeline.join("\n")
+    : "# your cleaning steps will appear here…";
+  if(n===5){
+    document.getElementById("msg").textContent =
+      "🎉 Dataset clean! Score: "+score+". That's the real pandas workflow: inspect, fix duplicates / missing / whitespace / casing / types, then validate.";
+    document.getElementById("again").hidden = false;
+  }
+}
+
+function pick(item, btn){
+  var msg = document.getElementById("msg");
+  if(done[item.id]) return;
+  var isFix = ISSUES.some(function(x){ return x.id===item.id; });
+  if(isFix){
+    done[item.id] = true; score += 100; pipeline.push(item.code);
+    btn.disabled = true;
+    msg.textContent = "✅ "+item.title+" — +100. "+item.desc;
+  } else {
+    score = Math.max(0, score-30);
+    btn.disabled = true;
+    msg.textContent = "❌ "+item.title+" doesn't fix any dirty data here (−30). Look at the red cells again.";
+  }
+  render();
+}
+
+function start(){
+  done = {}; score = 0; pipeline = [];
+  document.getElementById("again").hidden = true;
+  document.getElementById("msg").textContent =
+    "Pick a cleaning step below. Hint: look for duplicates, blanks, stray spaces, shouty capitals and numbers stored as text.";
+  var box = document.getElementById("actions");
+  box.innerHTML = "";
+  shuffle(ISSUES.concat(DECOYS)).forEach(function(item){
+    var b = document.createElement("button");
+    b.innerHTML = "<b></b><span></span><br><code></code>";
+    b.querySelector("b").textContent = item.title;
+    b.querySelector("span").textContent = item.desc;
+    b.querySelector("code").textContent = item.code;
+    b.addEventListener("click", function(){ pick(item, b); });
+    box.appendChild(b);
+  });
+  render();
+}
+document.getElementById("again").addEventListener("click", start);
+start();
+</script>
+</body>
+</html>
