@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 005 — Formula Forge</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#9da7b3; --green:#3fb950; --orange:#f0883e; --red:#f85149; --blue:#58a6ff; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(900px 500px at 50% -10%,#14301f,var(--bg)); color:var(--text); min-height:100vh; padding:2.5rem 1.25rem; }
+  main { max-width:820px; margin:0 auto; }
+  .day { color:var(--orange); font-weight:700; letter-spacing:.14em; font-size:.8rem; }
+  h1 { font-size:clamp(2rem,6vw,3.2rem); letter-spacing:-.02em; margin:.3rem 0; }
+  .skill { color:var(--blue); font-weight:600; }
+  .lede { color:var(--muted); line-height:1.6; margin:.8rem 0 1.5rem; }
+  .hud { display:flex; gap:.7rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .pill { background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:.45rem 1rem; font-weight:700; }
+  .pill span { color:var(--green); }
+  .bar { height:10px; background:#21262d; border-radius:999px; overflow:hidden; margin-bottom:1.2rem; }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--green),var(--orange)); transition:width .3s; }
+  .sheet { background:#fff; color:#1f2328; border-radius:14px; overflow:hidden; margin-bottom:1.2rem; box-shadow:0 12px 40px rgba(0,0,0,.35); }
+  table { width:100%; border-collapse:collapse; font-size:.98rem; }
+  th,td { border:1px solid #d0d7de; padding:.55rem .8rem; text-align:left; }
+  th { background:#eaf5ec; }
+  td.rownum, th.corner { background:#f6f8fa; color:#656d76; text-align:center; width:3rem; font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:1.5rem; }
+  .goal { font-size:1.25rem; line-height:1.45; margin-bottom:1.1rem; }
+  .goal b { color:var(--green); }
+  .opts { display:grid; gap:.7rem; }
+  button.opt { text-align:left; font:600 1rem ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); background:#0d1117; border:1px solid var(--line); border-radius:12px; padding:.9rem 1.1rem; cursor:pointer; transition:border-color .15s,transform .15s; overflow-wrap:anywhere; }
+  button.opt:hover:not(:disabled) { border-color:var(--green); transform:translateY(-1px); }
+  button.opt.right { border-color:var(--green); background:#12261a; }
+  button.opt.wrong { border-color:var(--red); background:#2d1416; }
+  .feedback { min-height:3.2em; line-height:1.55; color:var(--muted); margin-top:1rem; }
+  .feedback b { color:var(--text); }
+  .primary { background:var(--green); color:#04150a; border:0; border-radius:999px; padding:.8rem 1.8rem; font-size:1rem; font-weight:800; cursor:pointer; }
+  .primary:hover { filter:brightness(1.1); }
+  .hidden { display:none; }
+  .recap li { margin:.5rem 0 .5rem 1.2rem; line-height:1.55; color:var(--muted); }
+  .recap code { color:var(--green); }
+  footer { color:#6e7681; margin-top:2.5rem; font-size:.9rem; line-height:1.7; }
+  footer a { color:var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <span class="day">DAY 005 · DAILY TECH PLAYGROUND</span>
+  <h1>🧮 Formula Forge</h1>
+  <p class="skill">Shows: Microsoft Excel / Google Sheets — SUMIF, COUNTIF, VLOOKUP, IF &amp; friends</p>
+  <p class="lede">A little shop sheet needs answers, and only the right formula will forge them.
+  Study the table, pick the formula that does the job, and beat the 90-second clock.
+  Watch the ranges, the quotes, and the argument order — that's where formulas break.</p>
+
+  <div class="hud">
+    <div class="pill">⏱ <span id="time">90</span>s</div>
+    <div class="pill">⭐ Score <span id="score">0</span></div>
+    <div class="pill">🔥 Streak <span id="streak">0</span></div>
+    <div class="pill">📋 <span id="progress">0 / 10</span></div>
+  </div>
+  <div class="bar"><i id="barfill"></i></div>
+
+  <div class="sheet" aria-label="Sample spreadsheet">
+    <table>
+      <tr><th class="corner"></th><th>A · Product</th><th>B · Category</th><th>C · Qty</th><th>D · Price ($)</th></tr>
+      <tr><td class="rownum">1</td><td><b>Product</b></td><td><b>Category</b></td><td class="num"><b>Qty</b></td><td class="num"><b>Price</b></td></tr>
+      <tr><td class="rownum">2</td><td>Apples</td><td>Fruit</td><td class="num">12</td><td class="num">2</td></tr>
+      <tr><td class="rownum">3</td><td>Bread</td><td>Bakery</td><td class="num">8</td><td class="num">3</td></tr>
+      <tr><td class="rownum">4</td><td>Milk</td><td>Dairy</td><td class="num">15</td><td class="num">4</td></tr>
+      <tr><td class="rownum">5</td><td>Bananas</td><td>Fruit</td><td class="num">20</td><td class="num">1</td></tr>
+      <tr><td class="rownum">6</td><td>Cheese</td><td>Dairy</td><td class="num">6</td><td class="num">8</td></tr>
+      <tr><td class="rownum">7</td><td>Cake</td><td>Bakery</td><td class="num">4</td><td class="num">12</td></tr>
+    </table>
+  </div>
+
+  <section class="card" id="startCard">
+    <p class="goal">Ten jobs, four candidate formulas each. <b>Forge the right one.</b></p>
+    <button class="primary" id="startBtn">Start forging ⚒️</button>
+  </section>
+
+  <section class="card hidden" id="gameCard">
+    <p class="goal" id="goal"></p>
+    <div class="opts" id="opts"></div>
+    <p class="feedback" id="feedback"></p>
+    <button class="primary hidden" id="nextBtn">Next formula →</button>
+  </section>
+
+  <section class="card hidden" id="endCard">
+    <p class="goal" id="endTitle"></p>
+    <p class="feedback" id="endText"></p>
+    <ul class="recap" id="recap"></ul>
+    <p style="margin-top:1.2rem"><button class="primary" id="againBtn">Forge again</button></p>
+  </section>
+
+  <footer>
+    Built by David Oyedeji (Great Davinchi) with Zenitsu · <a href="../../">← All projects</a><br>
+    📧 <a href="mailto:Davidoyedeji2@gmail.com">Davidoyedeji2@gmail.com</a> ·
+    🐦 <a href="https://x.com/vinchixx">@vinchixx</a>
+  </footer>
+</main>
+<script>
+"use strict";
+const QUESTIONS = [
+  { goal:"Total quantity of everything in stock?", answer:"=SUM(C2:C7)",
+    options:["=SUM(C2:C7)","=SUM(B2:B7)","=ADD(C2:C7)","=SUM(C2;D7)"],
+    why:"SUM adds the Qty column C2:C7 — start at row 2 so the header stays out." },
+  { goal:"Average price across all products?", answer:"=AVERAGE(D2:D7)",
+    options:["=AVERAGE(D2:D7)","=MEAN(D2:D7)","=AVERAGE(C2:C7)","=AVG(D2:D7)"],
+    why:"AVERAGE over the Price column D2:D7 — Excel and Sheets spell it out, no AVG shortcut." },
+  { goal:"How many products are in the Fruit category?", answer:'=COUNTIF(B2:B7,"Fruit")',
+    options:['=COUNTIF(B2:B7,"Fruit")',"=COUNTIF(B2:B7,Fruit)",'=COUNT(B2:B7,"Fruit")','=SUMIF(B2:B7,"Fruit")'],
+    why:'COUNTIF counts matches; the text criterion needs quotes: "Fruit".' },
+  { goal:"Total quantity of Dairy products only?", answer:'=SUMIF(B2:B7,"Dairy",C2:C7)',
+    options:['=SUMIF(B2:B7,"Dairy",C2:C7)','=SUMIF(C2:C7,"Dairy",B2:B7)','=SUMIF(B2:B7,"Dairy")','=COUNTIF(B2:B7,"Dairy",C2:C7)'],
+    why:"SUMIF order is: where to check, what to match, what to add — B, \"Dairy\", then C." },
+  { goal:"Look up the price of Milk?", answer:'=VLOOKUP("Milk",A2:D7,4,FALSE)',
+    options:['=VLOOKUP("Milk",A2:D7,4,FALSE)','=VLOOKUP("Milk",A2:D7,3,FALSE)','=VLOOKUP(A2:D7,"Milk",4,FALSE)','=LOOKUP("Milk",D2:D7)'],
+    why:"Price is the 4th column of A2:D7, and FALSE demands an exact match." },
+  { goal:'In E2, label Apples "Plenty" if Qty is over 10, otherwise "Low"?', answer:'=IF(C2>10,"Plenty","Low")',
+    options:['=IF(C2>10,"Plenty","Low")','=IF(C2>10,"Low","Plenty")',"=IF(C2>10,Plenty,Low)",'=IF("C2>10","Plenty","Low")'],
+    why:'IF(test, value-if-true, value-if-false) — and text answers wear quotes.' },
+  { goal:"The highest price on the sheet?", answer:"=MAX(D2:D7)",
+    options:["=MAX(D2:D7)","=MAX(C2:C7)","=LARGEST(D2:D7)","=MAX(D2:D6)"],
+    why:"MAX over Price D2:D7 — that's the $12 Cake." },
+  { goal:"Revenue from Apples alone (Qty × Price, row 2)?", answer:"=C2*D2",
+    options:["=C2*D2","=C2xD2","=MULTIPLY(C2,D2)","=SUM(C2:D2)"],
+    why:"Plain arithmetic works: =C2*D2 gives 12 × $2 = $24." },
+  { goal:"How many products are listed?", answer:"=COUNTA(A2:A7)",
+    options:["=COUNTA(A2:A7)","=COUNT(A2:A7)","=COUNTA(A1:A7)","=SUM(A2:A7)"],
+    why:"COUNT only counts numbers; COUNTA counts text too — 6 products." },
+  { goal:"Total revenue: every Qty × its Price, summed?", answer:"=SUMPRODUCT(C2:C7,D2:D7)",
+    options:["=SUMPRODUCT(C2:C7,D2:D7)","=SUM(C2:C7)+SUM(D2:D7)","=PRODUCT(C2:C7,D2:D7)","=SUMIF(C2:C7,D2:D7)"],
+    why:"SUMPRODUCT multiplies row by row, then adds — the whole shop's revenue in one formula." }
+];
+let order=[], idx=0, score=0, streak=0, timeLeft=90, timer=null, missed=[], locked=false;
+const $ = id => document.getElementById(id);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function renderHud(){
+  $("time").textContent=timeLeft; $("score").textContent=score; $("streak").textContent=streak;
+  $("progress").textContent=Math.min(idx,QUESTIONS.length)+" / "+QUESTIONS.length;
+  $("barfill").style.width=(idx/QUESTIONS.length*100)+"%";
+}
+function start(){
+  order=shuffle(QUESTIONS.map((_,i)=>i)); idx=0; score=0; streak=0; timeLeft=90; missed=[];
+  $("startCard").classList.add("hidden"); $("endCard").classList.add("hidden"); $("gameCard").classList.remove("hidden");
+  clearInterval(timer);
+  timer=setInterval(()=>{ timeLeft--; renderHud(); if(timeLeft<=0) finish(); },1000);
+  show();
+}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $("goal").innerHTML="Job "+(idx+1)+": <b>"+q.goal+"</b>";
+  $("feedback").textContent=""; $("nextBtn").classList.add("hidden");
+  const box=$("opts"); box.innerHTML="";
+  shuffle(q.options.slice()).forEach(opt=>{
+    const b=document.createElement("button"); b.className="opt"; b.textContent=opt;
+    b.onclick=()=>pick(b,opt,q); box.appendChild(b);
+  });
+  renderHud();
+}
+function pick(btn,opt,q){
+  if(locked) return; locked=true;
+  const correct = opt===q.answer;
+  [...$("opts").children].forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===q.answer) b.classList.add("right");
+    else if(b===btn) b.classList.add("wrong");
+  });
+  if(correct){ streak++; const pts=100+Math.min(streak-1,5)*20; score+=pts;
+    $("feedback").innerHTML="<b>Forged! +"+pts+" pts.</b> "+q.why;
+  } else { streak=0; missed.push(q);
+    $("feedback").innerHTML="<b>That one cracks.</b> "+q.why;
+  }
+  idx++; renderHud();
+  $("nextBtn").textContent = idx>=QUESTIONS.length ? "See results →" : "Next formula →";
+  $("nextBtn").classList.remove("hidden");
+}
+function finish(){
+  clearInterval(timer);
+  $("gameCard").classList.add("hidden"); $("endCard").classList.remove("hidden");
+  const done=idx, right=done-missed.length;
+  $("endTitle").innerHTML = right===QUESTIONS.length ? "🏆 Master of the forge!" :
+    right>=7 ? "⚒️ Sharp work, smith!" : "🔨 The forge cools — for now.";
+  $("endText").textContent="You forged "+right+" of "+done+" formulas correctly and scored "+score+" points"+
+    (timeLeft>0 ? " with "+timeLeft+"s to spare." : " before the clock ran out.");
+  $("recap").innerHTML = missed.length
+    ? "<li><b>Re-forge these:</b></li>"+missed.map(q=>"<li>"+q.goal+" <code>"+q.answer+"</code></li>").join("")
+    : "<li>Nothing missed — every formula true. 🎉</li>";
+  renderHud();
+}
+$("startBtn").onclick=start;
+$("againBtn").onclick=start;
+$("nextBtn").onclick=()=>{ if(idx>=QUESTIONS.length) finish(); else show(); };
+renderHud();
+</script>
+</body>
+</html>

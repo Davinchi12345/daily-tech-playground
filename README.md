@@ -12,6 +12,9 @@ HTML/CSS/JavaScript page, so it runs in any browser with no build step.
 | --- | --- | --- |
 | 001 | [Binary Blitz](projects/day-001-binary-blitz/) | HTML / web game development — binary place values, how 8 bits make 0–255 |
 | 002 | [Pandas Panic](projects/day-002-pandas-panic/) | Python / pandas — data cleaning & validation: duplicates, missing values, whitespace, casing, types |
+| 003 | [Rubric Rush](projects/day-003-rubric-rush/) | LLM evaluation — RLHF-style rubric grading: accuracy, instruction following, tone |
+| 004 | [Anatomy Arcade](projects/day-004-anatomy-arcade/) | Human anatomy — body systems & organ functions, timed matching quiz |
+| 005 | [Formula Forge](projects/day-005-formula-forge/) | Microsoft Excel / Google Sheets — SUMIF, COUNTIF, VLOOKUP, IF, ranges & criteria |
 
 ## Live site
 

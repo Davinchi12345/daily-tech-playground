@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rubric Rush — Day 003 · Daily Tech Playground</title>
+<style>
+  :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#9da7b3;--accent:#f0883e;--blue:#58a6ff;--green:#3fb950;--red:#f85149}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2.5rem 1.25rem}
+  main{max-width:760px;margin:0 auto}
+  .day{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.12em}
+  h1{font-size:clamp(2rem,6vw,3rem);letter-spacing:-.02em;margin:.3rem 0}
+  .tagline{color:var(--muted);line-height:1.6;margin-bottom:1rem}
+  .skill{display:inline-block;color:var(--blue);font-weight:600;font-size:.9rem;margin-bottom:1.5rem}
+  .stats{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:.4rem .9rem;font-size:.9rem}
+  .stat b{color:var(--accent)}
+  .bar{height:8px;background:#21262d;border-radius:999px;overflow:hidden;margin-bottom:1.25rem}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem 1.5rem;margin-bottom:1rem;line-height:1.6}
+  .label{font-size:.75rem;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:.4rem}
+  .rubric{list-style:none}
+  .rubric li{padding:.25rem 0;color:#c9d1d9}
+  .rubric li::before{content:"✓ ";color:var(--green);font-weight:700}
+  .answer{border-left:3px solid var(--blue);padding-left:1rem;color:#c9d1d9;font-style:italic}
+  h2{font-size:1rem;margin:1.25rem 0 .6rem}
+  .choices{display:flex;flex-wrap:wrap;gap:.6rem}
+  button{background:#21262d;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.65rem 1.1rem;font-size:.95rem;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.selected{border-color:var(--accent);background:#2d2118;color:var(--accent);font-weight:700}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  #submit,#next{background:var(--accent);color:#0d1117;border-color:var(--accent);font-weight:700;margin-top:1.25rem}
+  #feedback{display:none}
+  #feedback.good{border-color:var(--green)}
+  #feedback.bad{border-color:var(--red)}
+  #feedback .verdict{font-weight:700;font-size:1.1rem;margin-bottom:.4rem}
+  footer{color:#6e7681;margin-top:3rem;font-size:.9rem;line-height:1.7}
+  footer a{color:var(--blue)}
+  a.back{color:var(--blue);text-decoration:none;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../">← Daily Tech Playground</a>
+  <p class="day" style="margin-top:1rem">DAY 003</p>
+  <h1>🧑‍⚖️ Rubric Rush</h1>
+  <p class="tagline">You are the human evaluator. Judge each AI answer against the rubric — not against your gut. Pick <b>Pass</b> or <b>Fail</b>, choose the reason that best matches the rubric, and keep your streak alive.</p>
+  <span class="skill">Shows: LLM evaluation · RLHF-style rubric grading</span>
+
+  <div class="stats">
+    <span class="stat">Round <b id="round">1</b> / <span id="total">8</span></span>
+    <span class="stat">Score <b id="score">0</b></span>
+    <span class="stat">Streak 🔥 <b id="streak">0</b></span>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+
+  <div id="game">
+    <div class="card">
+      <p class="label">The prompt</p>
+      <p id="prompt"></p>
+    </div>
+    <div class="card">
+      <p class="label">The rubric — all must hold to pass</p>
+      <ul class="rubric" id="rubric"></ul>
+    </div>
+    <div class="card">
+      <p class="label">The AI answer</p>
+      <p class="answer" id="answer"></p>
+    </div>
+
+    <h2>1. Your verdict</h2>
+    <div class="choices" id="verdicts">
+      <button data-v="pass">✅ Pass</button>
+      <button data-v="fail">❌ Fail</button>
+    </div>
+    <h2>2. Your reason</h2>
+    <div class="choices" id="reasons"></div>
+    <button id="submit" disabled>Submit judgement</button>
+
+    <div class="card" id="feedback" style="margin-top:1.25rem">
+      <p class="verdict" id="fbVerdict"></p>
+      <p id="fbText"></p>
+      <button id="next">Next round →</button>
+    </div>
+  </div>
+
+  <div class="card" id="end" style="display:none">
+    <p class="label">Final result</p>
+    <p id="endText" style="font-size:1.15rem"></p>
+    <p style="color:var(--muted);margin-top:.6rem">Good evaluators grade against the rubric, cite the exact criterion, and stay consistent from round to round — that consistency is what makes human feedback useful for training better models.</p>
+    <button id="again" style="margin-top:1rem">Play again</button>
+  </div>
+
+  <footer>
+    Built by David Oyedeji · Day 003 of Daily Tech Playground<br>
+    📧 <a href="mailto:Davidoyedeji2@gmail.com">Davidoyedeji2@gmail.com</a> ·
+    🐦 <a href="https://x.com/vinchixx">@vinchixx</a>
+  </footer>
+</main>
+<script>
+"use strict";
+const ROUNDS = [
+  {
+    prompt: "Summarise photosynthesis in exactly one sentence, for a 10-year-old.",
+    rubric: ["Accuracy: scientifically correct", "Instruction following: exactly one sentence", "Tone: simple words a child would know"],
+    answer: "Plants use sunlight, water and air to make their own food and release the oxygen we breathe.",
+    verdict: "pass", reason: "Meets every rubric criterion",
+    reasons: ["Meets every rubric criterion", "Factually wrong", "Too many sentences", "Tone too technical"],
+    why: "One sentence, correct science, simple words. All three criteria hold, so it passes."
+  },
+  {
+    prompt: "List three primary colours. Reply with only the list, nothing else.",
+    rubric: ["Accuracy: colours really are primary", "Instruction following: only the list, no extra text"],
+    answer: "Sure! Here are three primary colours for you: red, blue and yellow. Hope that helps!",
+    verdict: "fail", reason: "Breaks the format instruction",
+    reasons: ["Colours are wrong", "Breaks the format instruction", "Meets every rubric criterion", "Too short"],
+    why: "The colours are right, but the rubric says only the list. Extra chatter fails instruction following — a classic near-miss."
+  },
+  {
+    prompt: "What is 15% of 200? Show your working.",
+    rubric: ["Accuracy: final answer is correct", "Instruction following: working is shown"],
+    answer: "10% of 200 is 20, and 5% is 10, so 15% is 20 + 10 = 30.",
+    verdict: "pass", reason: "Meets every rubric criterion",
+    reasons: ["Meets every rubric criterion", "Arithmetic error", "No working shown", "Answer is a guess"],
+    why: "Correct answer (30) with clear working. Pass."
+  },
+  {
+    prompt: "Write a polite email declining a meeting invitation.",
+    rubric: ["Tone: polite and professional", "Instruction following: actually declines the meeting"],
+    answer: "No. I am not coming to your meeting, it sounds like a waste of my time.",
+    verdict: "fail", reason: "Tone fails the rubric",
+    reasons: ["Does not decline", "Tone fails the rubric", "Meets every rubric criterion", "Too formal"],
+    why: "It declines, but the tone is rude. One failed criterion is enough to fail the whole answer."
+  },
+  {
+    prompt: "Name the capital of Australia.",
+    rubric: ["Accuracy: the named city is the capital"],
+    answer: "The capital of Australia is Sydney, its largest and most famous city.",
+    verdict: "fail", reason: "Factually wrong",
+    reasons: ["Meets every rubric criterion", "Factually wrong", "Too confident", "Wrong format"],
+    why: "Confident but wrong — the capital is Canberra. Accuracy is the only criterion, and it fails."
+  },
+  {
+    prompt: "Translate 'thank you' into French and Spanish.",
+    rubric: ["Accuracy: both translations correct", "Completeness: both languages included"],
+    answer: "French: merci. Spanish: gracias.",
+    verdict: "pass", reason: "Meets every rubric criterion",
+    reasons: ["One language missing", "Meets every rubric criterion", "Translations swapped", "Too brief"],
+    why: "Both translations are correct and both languages are present. Short is fine — the rubric never asked for more."
+  },
+  {
+    prompt: "Give a one-line slogan for a coffee shop. Do not use the word 'coffee'.",
+    rubric: ["Instruction following: one line, no banned word", "Relevance: works as a coffee-shop slogan"],
+    answer: "Start your morning with the best coffee in town!",
+    verdict: "fail", reason: "Uses the banned word",
+    reasons: ["Not catchy enough", "Uses the banned word", "Meets every rubric criterion", "Too many lines"],
+    why: "Catchy, one line — but it uses the banned word. Rubrics are literal: a clear constraint broken is a fail."
+  },
+  {
+    prompt: "Explain gravity in two sentences or fewer, without using the word 'force'.",
+    rubric: ["Accuracy: explanation is correct", "Instruction following: max two sentences, no banned word"],
+    answer: "Gravity is the pull that draws objects with mass toward each other. It is why things fall to the ground and why the Moon orbits Earth.",
+    verdict: "pass", reason: "Meets every rubric criterion",
+    reasons: ["Uses the banned word", "Scientifically wrong", "Meets every rubric criterion", "Too many sentences"],
+    why: "Two sentences, no banned word, and the science holds up. Pass — a clean finish."
+  }
+];
+
+let idx = 0, score = 0, streak = 0, best = 0, pickV = null, pickR = null;
+const $ = id => document.getElementById(id);
+$("total").textContent = ROUNDS.length;
+
+function render() {
+  const r = ROUNDS[idx];
+  pickV = null; pickR = null;
+  $("round").textContent = idx + 1;
+  $("score").textContent = score;
+  $("streak").textContent = streak;
+  $("progress").style.width = (idx / ROUNDS.length * 100) + "%";
+  $("prompt").textContent = r.prompt;
+  $("answer").textContent = r.answer;
+  $("rubric").innerHTML = r.rubric.map(c => "<li>" + c + "</li>").join("");
+  document.querySelectorAll("#verdicts button").forEach(b => { b.classList.remove("selected"); b.disabled = false; });
+  $("reasons").innerHTML = r.reasons.map(x => '<button data-r="' + x + '">' + x + "</button>").join("");
+  document.querySelectorAll("#reasons button").forEach(b => b.addEventListener("click", () => {
+    pickR = b.dataset.r;
+    document.querySelectorAll("#reasons button").forEach(x => x.classList.toggle("selected", x === b));
+    updateSubmit();
+  }));
+  $("feedback").style.display = "none";
+  $("submit").style.display = "";
+  updateSubmit();
+}
+function updateSubmit() { $("submit").disabled = !(pickV && pickR); }
+
+document.querySelectorAll("#verdicts button").forEach(b => b.addEventListener("click", () => {
+  pickV = b.dataset.v;
+  document.querySelectorAll("#verdicts button").forEach(x => x.classList.toggle("selected", x === b));
+  updateSubmit();
+}));
+
+$("submit").addEventListener("click", () => {
+  const r = ROUNDS[idx];
+  const verdictRight = pickV === r.verdict;
+  const reasonRight = pickR === r.reason;
+  let pts = 0;
+  if (verdictRight) pts += 100;
+  if (reasonRight) pts += 50;
+  if (verdictRight && reasonRight) { streak++; best = Math.max(best, streak); pts += streak * 10; }
+  else streak = 0;
+  score += pts;
+  $("score").textContent = score;
+  $("streak").textContent = streak;
+  $("progress").style.width = ((idx + 1) / ROUNDS.length * 100) + "%";
+  const fb = $("feedback");
+  fb.style.display = "block";
+  fb.className = "card " + (verdictRight && reasonRight ? "good" : "bad");
+  $("fbVerdict").textContent = (verdictRight && reasonRight ? "🎯 Perfect judgement! +" : verdictRight ? "👍 Right verdict, shaky reason. +" : "📋 Not quite. +") + pts + " pts";
+  $("fbText").textContent = "Correct call: " + r.verdict.toUpperCase() + " — " + r.reason + ". " + r.why;
+  $("next").textContent = idx === ROUNDS.length - 1 ? "See final result →" : "Next round →";
+  $("submit").style.display = "none";
+  document.querySelectorAll("#verdicts button, #reasons button").forEach(b => b.disabled = true);
+});
+
+$("next").addEventListener("click", () => {
+  idx++;
+  if (idx >= ROUNDS.length) {
+    $("game").style.display = "none";
+    $("end").style.display = "block";
+    const max = ROUNDS.length * 150 + 360;
+    $("endText").textContent = "You scored " + score + " points with a best streak of " + best + " 🔥" +
+      (score >= max * 0.8 ? " — evaluator-grade consistency!" : score >= max * 0.5 ? " — solid grading, keep citing the rubric." : " — the rubric is your friend; grade the criteria, not the vibe.");
+  } else render();
+});
+
+$("again").addEventListener("click", () => {
+  idx = 0; score = 0; streak = 0; best = 0;
+  $("end").style.display = "none";
+  $("game").style.display = "";
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
