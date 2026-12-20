@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 006 — Prompt Doctor</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#9da7b3; --green:#3fb950; --orange:#f0883e; --red:#f85149; --blue:#58a6ff; --purple:#bc8cff; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(900px 500px at 50% -10%,#2a1a3e,var(--bg)); color:var(--text); min-height:100vh; padding:2.5rem 1.25rem; }
+  main { max-width:820px; margin:0 auto; }
+  .day { color:var(--orange); font-weight:700; letter-spacing:.14em; font-size:.8rem; }
+  h1 { font-size:clamp(2rem,6vw,3.2rem); letter-spacing:-.02em; margin:.3rem 0; }
+  .skill { color:var(--blue); font-weight:600; }
+  .lede { color:var(--muted); line-height:1.6; margin:.8rem 0 1.5rem; }
+  .hud { display:flex; gap:.7rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .pill { background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:.45rem 1rem; font-weight:700; }
+  .pill span { color:var(--purple); }
+  .bar { height:10px; background:#21262d; border-radius:999px; overflow:hidden; margin-bottom:1.2rem; }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--purple),var(--orange)); transition:width .3s; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:1.5rem; }
+  .label { color:var(--muted); font-size:.8rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .weak { background:#0d1117; border:1px dashed var(--red); border-radius:12px; padding:1rem 1.1rem; margin:.5rem 0 1rem; font-family:ui-monospace,Menlo,monospace; line-height:1.55; overflow-wrap:anywhere; }
+  .symptom { color:var(--muted); line-height:1.55; margin-bottom:1.1rem; }
+  .symptom b { color:var(--orange); }
+  .opts { display:grid; gap:.7rem; }
+  button.opt { text-align:left; font:500 .98rem/1.5 system-ui,sans-serif; color:var(--text); background:#0d1117; border:1px solid var(--line); border-radius:12px; padding:.9rem 1.1rem; cursor:pointer; transition:border-color .15s,transform .15s; overflow-wrap:anywhere; }
+  button.opt:hover:not(:disabled) { border-color:var(--purple); transform:translateY(-1px); }
+  button.opt.right { border-color:var(--green); background:#12261a; }
+  button.opt.wrong { border-color:var(--red); background:#2d1416; }
+  .feedback { min-height:3.2em; line-height:1.55; color:var(--muted); margin-top:1rem; }
+  .feedback b { color:var(--text); }
+  .feedback .fix { color:var(--purple); font-weight:700; }
+  .primary { background:var(--purple); color:#160b2e; border:0; border-radius:999px; padding:.8rem 1.8rem; font-size:1rem; font-weight:800; cursor:pointer; margin-top:1rem; }
+  .primary:hover { filter:brightness(1.1); }
+  .hidden { display:none; }
+  .recap li { margin:.5rem 0 .5rem 1.2rem; line-height:1.55; color:var(--muted); }
+  .recap b { color:var(--purple); }
+  footer { color:#6e7681; margin-top:2.5rem; font-size:.9rem; line-height:1.7; }
+  footer a { color:var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <span class="day">DAY 006 · DAILY TECH PLAYGROUND</span>
+  <h1>🩺 Prompt Doctor</h1>
+  <p class="skill">Shows: Prompt engineering — constraints, examples, output format &amp; specificity</p>
+  <p class="lede">Ten weak prompts have checked into the clinic. Each one got a useless answer
+  for a diagnosable reason. Read the symptom, then prescribe the rewrite that actually fixes it —
+  before the 90-second clock runs out. Vague in, vague out!</p>
+
+  <div class="hud">
+    <div class="pill">⏱ <span id="time">90</span>s</div>
+    <div class="pill">⭐ Score <span id="score">0</span></div>
+    <div class="pill">🔥 Streak <span id="streak">0</span></div>
+    <div class="pill">📋 <span id="progress">0 / 10</span></div>
+  </div>
+  <div class="bar"><i id="barfill"></i></div>
+
+  <section class="card" id="startCard">
+    <p class="symptom">The doctor's toolkit: <b>be specific</b>, name the <b>audience</b> and
+    <b>format</b>, add <b>constraints</b>, show an <b>example</b>, and ask for <b>steps</b> when
+    reasoning matters. Ten patients, four prescriptions each.</p>
+    <button class="primary" id="startBtn">Open the clinic 🩺</button>
+  </section>
+
+  <section class="card hidden" id="gameCard">
+    <p class="label">😷 The weak prompt</p>
+    <div class="weak" id="weak"></div>
+    <p class="symptom" id="symptom"></p>
+    <div class="opts" id="opts"></div>
+    <p class="feedback" id="feedback"></p>
+    <button class="primary hidden" id="nextBtn">Next patient →</button>
+  </section>
+
+  <section class="card hidden" id="endCard">
+    <p class="symptom" id="endTitle" style="font-size:1.25rem;color:var(--text)"></p>
+    <p class="feedback" id="endText"></p>
+    <ul class="recap" id="recap"></ul>
+    <button class="primary" id="againBtn">Treat another round</button>
+  </section>
+
+  <footer>
+    Built by David Oyedeji (Great Davinchi) with Zenitsu · <a href="../../">← All projects</a><br>
+    📧 <a href="mailto:Davidoyedeji2@gmail.com">Davidoyedeji2@gmail.com</a> ·
+    🐦 <a href="https://x.com/vinchixx">@vinchixx</a>
+  </footer>
+</main>
+<script>
+"use strict";
+const CASES = [
+  { weak:"Write something about dogs.", symptom:"The answer rambled for pages, in the wrong tone, about nothing in particular.",
+    fix:"Specificity + audience + length",
+    answer:"Write a 100-word intro about why border collies need daily exercise, for first-time dog owners, in a friendly tone.",
+    options:["Write a 100-word intro about why border collies need daily exercise, for first-time dog owners, in a friendly tone.",
+             "Write something longer and better about dogs, please.",
+             "Dogs dogs dogs — write about them really well.",
+             "Write about dogs. Make it good. You know what I mean."],
+    why:"Name the topic narrowly, the audience, the length and the tone — the model can't guess them." },
+  { weak:"Summarize this article.", symptom:"You got a wall of prose when you needed three scannable points for a meeting.",
+    fix:"Output format",
+    answer:"Summarize the article in exactly 3 bullet points, each under 15 words, covering: main claim, key evidence, conclusion.",
+    options:["Summarize it nicely and neatly, thanks.",
+             "Summarize the article in exactly 3 bullet points, each under 15 words, covering: main claim, key evidence, conclusion.",
+             "Summarize this article but shorter than before.",
+             "TL;DR please, but make it thorough and detailed and brief."],
+    why:"Specify the shape of the answer — count, structure, and what each part must cover." },
+  { weak:"Classify these reviews as happy or sad: 'Great battery!' / 'Screen cracked in a week.' / 'It is a phone.'",
+    symptom:"Labels came back inconsistent: 'positive', '😊', 'neutral-ish' — unusable in a spreadsheet.",
+    fix:"Few-shot examples + fixed labels",
+    answer:"Classify each review using ONLY one label: POSITIVE, NEGATIVE, or NEUTRAL. Examples: 'Love it!' → POSITIVE. 'Broke fast.' → NEGATIVE. 'It arrived Tuesday.' → NEUTRAL. Now classify: …",
+    options:["Classify them properly this time, no weird labels.",
+             "Classify each review using ONLY one label: POSITIVE, NEGATIVE, or NEUTRAL. Examples: 'Love it!' → POSITIVE. 'Broke fast.' → NEGATIVE. 'It arrived Tuesday.' → NEUTRAL. Now classify: …",
+             "Classify these reviews however feels right to you.",
+             "Happy or sad?? Answer fast, no thinking."],
+    why:"A closed label set plus worked examples (few-shot) pins the output to exactly what you can use." },
+  { weak:"Is 17 × 24 bigger than 400?", symptom:"The model blurted 'No' — wrong, with no working you could check.",
+    fix:"Step-by-step reasoning",
+    answer:"Work it out step by step: first compute 17 × 24 showing your multiplication, then compare the result with 400 and state bigger or smaller.",
+    options:["Answer yes or no only. No explanation allowed.",
+             "Think really hard. Is 17 × 24 bigger than 400??",
+             "Work it out step by step: first compute 17 × 24 showing your multiplication, then compare the result with 400 and state bigger or smaller.",
+             "You are a genius calculator. Just know the answer."],
+    why:"Asking for visible steps turns a guess into checkable reasoning (17 × 24 = 408, so yes)." },
+  { weak:"Help me with my essay.", symptom:"It wrote the whole essay for you — not what you wanted, and not your voice.",
+    fix:"Role + constraint (what NOT to do)",
+    answer:"Act as a writing coach. Do NOT write the essay. Ask me 3 questions about my argument, then suggest one improvement to my opening sentence below: …",
+    options:["Help me with my essay but better.",
+             "Act as a writing coach. Do NOT write the essay. Ask me 3 questions about my argument, then suggest one improvement to my opening sentence below: …",
+             "Essay help!!! Urgent!!!",
+             "Write my essay in my voice so nobody can tell."],
+    why:"A role sets the behaviour, and an explicit 'do not' constraint fences off the unwanted outcome." },
+  { weak:"Translate 'bank' to French.", symptom:"You got 'banque' — but your sentence was about a river bank.",
+    fix:"Context",
+    answer:"In the sentence 'We sat on the bank of the river', translate only the word 'bank' to French and briefly say which meaning you used.",
+    options:["Translate 'bank' to French, correctly this time.",
+             "In the sentence 'We sat on the bank of the river', translate only the word 'bank' to French and briefly say which meaning you used.",
+             "French for bank? One word. Go.",
+             "Translate bank bank bank to French French."],
+    why:"Ambiguous words need their surrounding context; without it the model picks the most common meaning." },
+  { weak:"Give me business ideas.", symptom:"A generic list of 20 ideas you'd never use, none matching your budget or skills.",
+    fix:"Constraints (budget, skills, exclusions)",
+    answer:"Give me 5 business ideas I can start for under $100, using only a phone, no inventory, and no food businesses. For each: name, first step, likely first customer.",
+    options:["Give me GOOD business ideas that actually make money.",
+             "Give me 5 business ideas I can start for under $100, using only a phone, no inventory, and no food businesses. For each: name, first step, likely first customer.",
+             "Business ideas please, the best ones, surprise me.",
+             "Ideas. Business. Now."],
+    why:"Constraints prune the search space — budget, tools, exclusions — so ideas land in your real world." },
+  { weak:"Fix my code: it doesn't work.", symptom:"No code was attached, so the model invented a program and 'fixed' that instead.",
+    fix:"Provide the input + delimiters",
+    answer:"Here is my Python code between the triple backticks. Find the bug, explain it in one sentence, then show the corrected line only.\n```python\nprint('total:', 2 + '3')\n```",
+    options:["Fix my code, you know the one, it doesn't work.",
+             "Here is my Python code between the triple backticks. Find the bug, explain it in one sentence, then show the corrected line only.\n```python\nprint('total:', 2 + '3')\n```",
+             "Code broken. Fix. Thanks.",
+             "Why doesn't my code work? Guess."],
+    why:"Paste the actual input, fenced with delimiters, and say exactly what the reply should contain." },
+  { weak:"Explain quantum computing.", symptom:"A PhD-level lecture arrived when you wanted to explain it to your 12-year-old cousin.",
+    fix:"Audience + analogy + length",
+    answer:"Explain quantum computing to a curious 12-year-old in under 120 words, using one everyday analogy, and end with one sentence on what it's good for.",
+    options:["Explain quantum computing simply but also in full technical depth.",
+             "Explain quantum computing to a curious 12-year-old in under 120 words, using one everyday analogy, and end with one sentence on what it's good for.",
+             "Quantum computing?? Explain!!",
+             "Explain quantum computing. No mistakes."],
+    why:"Audience, length and a device (analogy) control the level far better than the word 'simply'." },
+  { weak:"Write a product description for headphones.", symptom:"It invented specs — battery life, price, Bluetooth version — that your product doesn't have.",
+    fix:"Grounding: facts supplied, no inventing",
+    answer:"Write a 60-word product description using ONLY these facts: 30-hour battery, USB-C charging, foldable, $49. Do not invent any other specs or features.",
+    options:["Write a product description for headphones, make it sound amazing.",
+             "Write a 60-word product description using ONLY these facts: 30-hour battery, USB-C charging, foldable, $49. Do not invent any other specs or features.",
+             "Headphones description, add impressive specs.",
+             "Describe headphones like a top salesperson would."],
+    why:"Supply the facts and forbid invention — grounding is how you stop confident hallucinations." }
+];
+
+const $ = id => document.getElementById(id);
+let order = [], idx = 0, score = 0, streak = 0, timeLeft = 90, timer = null, missed = [], locked = false;
+
+function shuffle(a) { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
+function hud() {
+  $("time").textContent = timeLeft; $("score").textContent = score;
+  $("streak").textContent = streak; $("progress").textContent = Math.min(idx, 10) + " / 10";
+  $("barfill").style.width = (Math.min(idx, 10) * 10) + "%";
+}
+function start() {
+  order = shuffle(CASES); idx = 0; score = 0; streak = 0; timeLeft = 90; missed = [];
+  $("startCard").classList.add("hidden"); $("endCard").classList.add("hidden");
+  $("gameCard").classList.remove("hidden");
+  clearInterval(timer);
+  timer = setInterval(() => { timeLeft--; hud(); if (timeLeft <= 0) end(true); }, 1000);
+  show(); hud();
+}
+function show() {
+  locked = false;
+  const c = order[idx];
+  $("weak").textContent = "“" + c.weak + "”";
+  $("symptom").innerHTML = "<b>Symptom:</b> " + c.symptom + "<br><b>Prescribe the fix:</b>";
+  $("feedback").textContent = ""; $("nextBtn").classList.add("hidden");
+  const box = $("opts"); box.innerHTML = "";
+  shuffle(c.options).forEach(opt => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = opt;
+    b.onclick = () => pick(b, opt, c);
+    box.appendChild(b);
+  });
+  hud();
+}
+function pick(btn, opt, c) {
+  if (locked) return; locked = true;
+  const right = opt === c.answer;
+  document.querySelectorAll("button.opt").forEach(b => {
+    b.disabled = true;
+    if (b.textContent === c.answer) b.classList.add("right");
+  });
+  if (right) { streak++; score += 100 + streak * 10; }
+  else { btn.classList.add("wrong"); streak = 0; missed.push(c); }
+  $("feedback").innerHTML = (right ? "<b>Cured! 🎉</b> " : "<b>Still sick. 🤒</b> ") +
+    "<span class='fix'>Fix: " + c.fix + ".</span> " + c.why;
+  idx++; hud();
+  $("nextBtn").textContent = idx >= 10 ? "See discharge notes →" : "Next patient →";
+  $("nextBtn").classList.remove("hidden");
+}
+function end(timeout) {
+  clearInterval(timer);
+  $("gameCard").classList.add("hidden"); $("endCard").classList.remove("hidden");
+  const cured = 10 - missed.length - (timeout ? (10 - idx) : 0);
+  $("endTitle").textContent = timeout ? "⏰ Clinic closed!" :
+    cured === 10 ? "🏆 Chief Prompt Doctor!" : cured >= 7 ? "🩺 Solid clinician!" : "💊 Keep practising!";
+  $("endText").innerHTML = "Score <b>" + score + "</b> · cured <b>" + Math.max(cured, 0) + " / 10</b> prompts" +
+    (timeout ? " before time ran out." : ".") +
+    (missed.length ? " Treatments to revise:" : " Every patient discharged healthy!");
+  $("recap").innerHTML = missed.map(c => "<li><b>" + c.fix + "</b> — " + c.why + "</li>").join("");
+  hud();
+}
+$("startBtn").onclick = start;
+$("againBtn").onclick = start;
+$("nextBtn").onclick = () => { if (idx >= 10) end(false); else show(); };
+hud();
+</script>
+</body>
+</html>

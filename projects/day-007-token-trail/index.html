@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 007 — Token Trail</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#9da7b3; --green:#3fb950; --orange:#f0883e; --red:#f85149; --blue:#58a6ff; --purple:#bc8cff; --teal:#39c5cf; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(900px 500px at 50% -10%,#0b2e35,var(--bg)); color:var(--text); min-height:100vh; padding:2.5rem 1.25rem; }
+  main { max-width:820px; margin:0 auto; }
+  .day { color:var(--orange); font-weight:700; letter-spacing:.14em; font-size:.8rem; }
+  h1 { font-size:clamp(2rem,6vw,3.2rem); letter-spacing:-.02em; margin:.3rem 0; }
+  .skill { color:var(--blue); font-weight:600; }
+  .lede { color:var(--muted); line-height:1.6; margin:.8rem 0 1.5rem; }
+  .hud { display:flex; gap:.7rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .pill { background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:.45rem 1rem; font-weight:700; }
+  .pill span { color:var(--teal); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:1.5rem; margin-bottom:1.2rem; }
+  .label { color:var(--muted); font-size:.8rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin-bottom:.7rem; }
+  textarea { width:100%; min-height:110px; resize:vertical; background:#0d1117; color:var(--text); border:1px solid var(--line); border-radius:12px; padding:1rem; font:1rem/1.55 ui-monospace,Menlo,monospace; }
+  textarea:focus { outline:2px solid var(--teal); border-color:transparent; }
+  .presets { display:flex; flex-wrap:wrap; gap:.5rem; margin:.9rem 0 0; }
+  .presets button, button.opt { font:600 .9rem system-ui,sans-serif; color:var(--text); background:#0d1117; border:1px solid var(--line); border-radius:999px; padding:.45rem .95rem; cursor:pointer; }
+  .presets button:hover, button.opt:hover:not(:disabled) { border-color:var(--teal); }
+  #tokens { display:flex; flex-wrap:wrap; gap:.35rem; min-height:3rem; line-height:1.4; }
+  .tok { font-family:ui-monospace,Menlo,monospace; font-size:.92rem; padding:.22rem .45rem; border-radius:7px; border:1px solid var(--line); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .tok small { display:block; font-size:.62rem; color:var(--muted); text-align:center; }
+  .c0{background:#12283d}.c1{background:#2a1a3e}.c2{background:#123324}.c3{background:#3a2a12}.c4{background:#3a1622}.c5{background:#0f3038}
+  .bar { height:12px; background:#21262d; border-radius:999px; overflow:hidden; margin:.5rem 0 .4rem; }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--teal),var(--purple)); transition:width .25s; }
+  .note { color:var(--muted); line-height:1.6; font-size:.95rem; }
+  .note b { color:var(--text); }
+  .quizPhrase { background:#0d1117; border:1px dashed var(--teal); border-radius:12px; padding:1rem 1.1rem; font-family:ui-monospace,Menlo,monospace; line-height:1.55; margin-bottom:1rem; overflow-wrap:anywhere; }
+  .opts { display:flex; flex-wrap:wrap; gap:.6rem; }
+  button.opt { border-radius:12px; padding:.7rem 1.2rem; font-size:1rem; }
+  button.opt.right { border-color:var(--green); background:#12261a; }
+  button.opt.wrong { border-color:var(--red); background:#2d1416; }
+  .feedback { min-height:2.6em; line-height:1.55; color:var(--muted); margin-top:1rem; }
+  .primary { background:var(--teal); color:#04222a; border:0; border-radius:999px; padding:.8rem 1.8rem; font-size:1rem; font-weight:800; cursor:pointer; margin-top:.6rem; }
+  .hidden { display:none; }
+  footer { color:#6e7681; margin-top:2.5rem; font-size:.9rem; line-height:1.7; }
+  footer a { color:var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <span class="day">DAY 007 · DAILY TECH PLAYGROUND</span>
+  <h1>🛤️ Token Trail</h1>
+  <p class="skill">Shows: NLP — tokenization, subwords &amp; why token count matters</p>
+  <p class="lede">Language models don't read words — they read <b>tokens</b>: chunks of text,
+  often smaller than a word. Type anything below and watch it split along the trail.
+  Common words survive whole; rare words, numbers and code get chopped up.
+  That count decides what fits in a context window — and what an API call costs.</p>
+
+  <section class="card">
+    <p class="label">✍️ Your text</p>
+    <textarea id="input" aria-label="Text to tokenize">Tokenization is surprisingly unintuitive: 1234567 becomes several tokens!</textarea>
+    <div class="presets" id="presets"></div>
+  </section>
+
+  <div class="hud">
+    <div class="pill">🧩 Tokens <span id="nTokens">0</span></div>
+    <div class="pill">🔤 Characters <span id="nChars">0</span></div>
+    <div class="pill">📝 Words <span id="nWords">0</span></div>
+    <div class="pill">📏 Chars / token <span id="ratio">–</span></div>
+  </div>
+
+  <section class="card">
+    <p class="label">🧩 The trail — one chip per token</p>
+    <div id="tokens"></div>
+    <p class="note" style="margin-top:1rem">A leading space usually rides along with the next token
+    (shown as <b>␣</b>). This page uses a simplified, rule-based splitter to teach the idea —
+    real models learn their chunks from data (byte-pair encoding), so exact splits differ,
+    but the pattern is the same.</p>
+  </section>
+
+  <section class="card">
+    <p class="label">🪟 Context window budget — 200 tokens</p>
+    <div class="bar"><i id="budgetFill"></i></div>
+    <p class="note" id="budgetText"></p>
+  </section>
+
+  <section class="card">
+    <p class="label">🎯 Trail quiz — guess the token count</p>
+    <div class="hud"><div class="pill">⭐ Score <span id="score">0</span></div><div class="pill">📋 <span id="qProgress">0 / 6</span></div></div>
+    <div class="quizPhrase" id="quizPhrase">Press start — how many tokens is each phrase?</div>
+    <div class="opts" id="quizOpts"></div>
+    <p class="feedback" id="quizFeedback"></p>
+    <button class="primary" id="quizBtn">Start the quiz</button>
+  </section>
+
+  <footer>
+    Built by David Oyedeji (Great Davinchi) with Zenitsu · <a href="../../">← All projects</a><br>
+    📧 <a href="mailto:Davidoyedeji2@gmail.com">Davidoyedeji2@gmail.com</a> ·
+    🐦 <a href="https://x.com/vinchixx">@vinchixx</a>
+  </footer>
+</main>
+<script>
+"use strict";
+// Simplified teaching tokenizer: common short words stay whole, long/rare
+// words split into ~4-char subwords, digits group in threes, punctuation
+// and symbols stand alone, and a leading space joins the next token.
+const COMMON = new Set(("the of and a an to in is it you that he was for on are as with his they i at be this have from or one had by word but not what all were we when your can said there use each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who oil its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run token tokens text model data word words language prompt answer question").split(" "));
+
+function splitWord(word) {
+  const lower = word.toLowerCase();
+  if (word.length <= 4 || COMMON.has(lower)) return [word];
+  // Peel a common suffix, then chunk the stem into pieces of 3-4.
+  const suffixes = ["ization","isation","ingly","edly","ing","tion","sion","ness","ment","able","ible","ally","ful","less","ers","est","ed","er","ly","es","s"];
+  let stem = word, suffix = "";
+  for (const suf of suffixes) {
+    if (lower.endsWith(suf) && word.length - suf.length >= 3) {
+      stem = word.slice(0, word.length - suf.length);
+      suffix = word.slice(word.length - suf.length);
+      break;
+    }
+  }
+  const parts = [];
+  let i = 0;
+  while (stem.length - i > 4) { const n = stem.length - i === 5 ? 3 : 4; parts.push(stem.slice(i, i + n)); i += n; }
+  if (i < stem.length) parts.push(stem.slice(i));
+  if (suffix) parts.push(suffix);
+  return parts;
+}
+
+function tokenize(text) {
+  const tokens = [];
+  const re = / ?[A-Za-z]+(?:'[A-Za-z]+)?| ?\d+| ?[^\sA-Za-z\d]|\s+/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const chunk = m[0];
+    if (/^\s+$/.test(chunk)) { tokens.push(chunk); continue; }
+    const lead = chunk.startsWith(" ") ? " " : "";
+    const body = lead ? chunk.slice(1) : chunk;
+    let pieces;
+    if (/^\d+$/.test(body)) {
+      pieces = [];
+      for (let i = 0; i < body.length; i += 3) pieces.push(body.slice(i, i + 3));
+    } else if (/^[A-Za-z]/.test(body)) {
+      pieces = splitWord(body);
+    } else {
+      pieces = [body];
+    }
+    pieces.forEach((p, idx) => tokens.push(idx === 0 ? lead + p : p));
+  }
+  return tokens;
+}
+
+const input = document.getElementById("input");
+const tokensEl = document.getElementById("tokens");
+
+function render() {
+  const text = input.value;
+  const tokens = tokenize(text);
+  tokensEl.innerHTML = "";
+  if (!tokens.length) tokensEl.innerHTML = '<span class="note">Nothing here yet — type something above.</span>';
+  tokens.forEach((t, i) => {
+    const chip = document.createElement("span");
+    chip.className = "tok c" + (i % 6);
+    chip.textContent = t.replace(/ /g, "␣").replace(/\n/g, "⏎");
+    const id = document.createElement("small");
+    id.textContent = "#" + (i + 1);
+    chip.appendChild(id);
+    tokensEl.appendChild(chip);
+  });
+  const words = (text.match(/\S+/g) || []).length;
+  document.getElementById("nTokens").textContent = tokens.length;
+  document.getElementById("nChars").textContent = text.length;
+  document.getElementById("nWords").textContent = words;
+  document.getElementById("ratio").textContent = tokens.length ? (text.length / tokens.length).toFixed(1) : "–";
+  const budget = 200, pct = Math.min(100, tokens.length / budget * 100);
+  document.getElementById("budgetFill").style.width = pct + "%";
+  document.getElementById("budgetText").innerHTML = tokens.length <= budget
+    ? "Using <b>" + tokens.length + " of " + budget + "</b> tokens (" + pct.toFixed(0) + "%). " +
+      "<b>" + (budget - tokens.length) + "</b> left for the model's reply — input and output share one window."
+    : "<b>Over budget by " + (tokens.length - budget) + " tokens!</b> A real model would truncate the oldest text or refuse the request.";
+}
+input.addEventListener("input", render);
+
+const PRESETS = [
+  ["Plain English", "The quick brown fox jumps over the lazy dog."],
+  ["Rare words", "Antidisestablishmentarianism baffles lexicographers everywhere."],
+  ["Numbers", "Order 1234567 shipped on 2026-12-20 for 49999 naira."],
+  ["Code", "function tokenize(text) { return text.split(' '); }"],
+  ["Emoji & symbols", "Great job! 🎉🎉 Cost: $5 + tax = $5.40 (approx.)"],
+];
+const presetsEl = document.getElementById("presets");
+PRESETS.forEach(([name, text]) => {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.addEventListener("click", () => { input.value = text; render(); });
+  presetsEl.appendChild(b);
+});
+render();
+
+// Quiz: guess the count our tokenizer produces, then see the split.
+const QUIZ = [
+  "Hello world",
+  "unbelievable",
+  "I love tokenization!",
+  "Call me at 08031234567",
+  "NLP is fun",
+  "The mitochondria is the powerhouse of the cell",
+];
+let qIndex = -1, score = 0, answered = false;
+const quizBtn = document.getElementById("quizBtn");
+const quizOpts = document.getElementById("quizOpts");
+const quizFeedback = document.getElementById("quizFeedback");
+
+function nextQuestion() {
+  qIndex += 1; answered = false;
+  if (qIndex >= QUIZ.length) {
+    document.getElementById("quizPhrase").textContent = "Trail complete! 🏁";
+    quizOpts.innerHTML = "";
+    quizFeedback.textContent = "You scored " + score + " / " + QUIZ.length +
+      ". Rule of thumb for English: about 4 characters — or ¾ of a word — per token.";
+    quizBtn.textContent = "Play again";
+    qIndex = -1; score = 0;
+    document.getElementById("score").textContent = "0";
+    document.getElementById("qProgress").textContent = "0 / " + QUIZ.length;
+    return;
+  }
+  const phrase = QUIZ[qIndex];
+  const answer = tokenize(phrase).length;
+  document.getElementById("quizPhrase").textContent = '"' + phrase + '"';
+  document.getElementById("qProgress").textContent = (qIndex + 1) + " / " + QUIZ.length;
+  quizFeedback.textContent = "";
+  quizBtn.classList.add("hidden");
+  const options = [...new Set([answer, answer + 2, Math.max(1, answer - 2), answer + 4])].sort(() => Math.random() - 0.5);
+  quizOpts.innerHTML = "";
+  options.forEach(n => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = n + " tokens";
+    b.addEventListener("click", () => {
+      if (answered) return; answered = true;
+      const right = n === answer;
+      if (right) score += 1;
+      b.classList.add(right ? "right" : "wrong");
+      [...quizOpts.children].forEach(c => { c.disabled = true; if (parseInt(c.textContent, 10) === answer) c.classList.add("right"); });
+      document.getElementById("score").textContent = score;
+      quizFeedback.textContent = (right ? "✅ Correct! " : "❌ It was " + answer + ". ") +
+        "Split: " + tokenize(phrase).map(t => t.replace(/ /g, "␣")).join(" | ");
+      quizBtn.textContent = qIndex === QUIZ.length - 1 ? "See my score" : "Next phrase →";
+      quizBtn.classList.remove("hidden");
+    });
+    quizOpts.appendChild(b);
+  });
+}
+quizBtn.addEventListener("click", nextQuestion);
+</script>
+</body>
+</html>

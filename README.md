@@ -15,6 +15,8 @@ HTML/CSS/JavaScript page, so it runs in any browser with no build step.
 | 003 | [Rubric Rush](projects/day-003-rubric-rush/) | LLM evaluation — RLHF-style rubric grading: accuracy, instruction following, tone |
 | 004 | [Anatomy Arcade](projects/day-004-anatomy-arcade/) | Human anatomy — body systems & organ functions, timed matching quiz |
 | 005 | [Formula Forge](projects/day-005-formula-forge/) | Microsoft Excel / Google Sheets — SUMIF, COUNTIF, VLOOKUP, IF, ranges & criteria |
+| 006 | [Prompt Doctor](projects/day-006-prompt-doctor/) | Prompt engineering — specificity, audience, output format, few-shot examples, constraints & grounding |
+| 007 | [Token Trail](projects/day-007-token-trail/) | NLP — tokenization & subword splitting, context-window budgets, why token count drives cost |
 
 ## Live site
 
