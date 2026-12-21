@@ -17,6 +17,7 @@ HTML/CSS/JavaScript page, so it runs in any browser with no build step.
 | 005 | [Formula Forge](projects/day-005-formula-forge/) | Microsoft Excel / Google Sheets — SUMIF, COUNTIF, VLOOKUP, IF, ranges & criteria |
 | 006 | [Prompt Doctor](projects/day-006-prompt-doctor/) | Prompt engineering — specificity, audience, output format, few-shot examples, constraints & grounding |
 | 007 | [Token Trail](projects/day-007-token-trail/) | NLP — tokenization & subword splitting, context-window budgets, why token count drives cost |
+| 008 | [Label Lab](projects/day-008-label-lab/) | Data labeling & annotation — guideline interpretation, gold labels, edge-case flags, Cohen's kappa agreement |
 
 ## Live site
 
