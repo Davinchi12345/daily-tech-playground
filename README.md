@@ -19,6 +19,7 @@ HTML/CSS/JavaScript page, so it runs in any browser with no build step.
 | 007 | [Token Trail](projects/day-007-token-trail/) | NLP — tokenization & subword splitting, context-window budgets, why token count drives cost |
 | 008 | [Label Lab](projects/day-008-label-lab/) | Data labeling & annotation — guideline interpretation, gold labels, edge-case flags, Cohen's kappa agreement |
 | 009 | [Contract Sandbox](projects/day-009-contract-sandbox/) | Solidity — smart-contract state, msg.sender, onlyOwner/whenNotPaused modifiers, events, gas & reverts |
+| 010 | [Kanban Sprint](projects/day-010-kanban-sprint/) | Project management — Kanban flow, WIP limits, burndown, blocker escalation & scope change |
 
 ## Live site
 
